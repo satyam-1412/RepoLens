@@ -1,0 +1,33 @@
+{
+  "name": "repolens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "start": "npm run build && node api.mjs",
+    "test": "node --test",
+    "prestart": "node local-db.mjs && node local-redis.mjs",
+    "db:setup": "node local-db.mjs --init && prisma migrate deploy && prisma generate",
+    "compose:setup": "node compose-setup.mjs",
+    "compose:smoke": "node compose-smoke.mjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "bullmq": "^6.9.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5",
+    "express-rate-limit": "^8.7.6",
+    "ioredis": "^6.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^0.560.0",
+    "prisma": "^6.19.3",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4",
+    "prettier": "^3",
+    "tailwindcss": "^4",
+    "vite": "^7"
+  }
+}
