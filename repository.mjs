@@ -10,6 +10,25 @@ export function parseRepo(input) {
   const name = match[2].replace(/\.git$/i, "");
   return name && !/^\.+$/.test(name) ? match[1] + "/" + name : null;
 }
+export async function githubError(res) {
+  const error = Object.assign(new Error(), { status: res.status });
+  if (![403, 429].includes(res.status)) return error;
+  const exhausted = res.headers.get("x-ratelimit-remaining") === "0";
+  const delay = Number(res.headers.get("retry-after"));
+  const message = (await res.json().catch(() => null))?.message;
+  if (
+    res.status === 429 ||
+    exhausted ||
+    delay > 0 ||
+    /rate limit/i.test(message || "")
+  ) {
+    error.status = 429;
+    const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
+    if (delay > 0) error.retryAt = Date.now() + delay * 1000;
+    else if (exhausted && reset > Date.now()) error.retryAt = reset;
+  }
+  return error;
+}
 export async function github(path) {
   const token = process.env.GITHUB_TOKEN;
   const res = await fetch("https://api.github.com/repos/" + path, {
@@ -19,7 +38,7 @@ export async function github(path) {
     },
     signal: AbortSignal.timeout(12000),
   });
-  if (!res.ok) throw Object.assign(new Error(), { status: res.status });
+  if (!res.ok) throw await githubError(res);
   return res.json();
 }
 export async function report(id, get = github, generate = gemini) {
@@ -164,4 +183,3 @@ async function gemini(data) {
   if (!fields.every((k) => typeof ai[k] === "string")) throw Error();
   return ai;
 }
-

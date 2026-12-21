@@ -41,6 +41,7 @@ export function createJobs(
         output = await running.get(repo);
       } catch (e) {
         return {
+          retryAt: e.retryAt,
           status: [401, 403, 404, 429].includes(e.status) ? e.status : 502,
         };
       }

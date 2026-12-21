@@ -46,3 +46,30 @@ test("decode repository context and retain results on Gemini failure", async () 
   assert.equal(result.languages.Python, 30);
   assert.match(result.warnings[0], /Gemini/);
 });
+import { githubError } from "./repository.mjs";
+test("GitHub access denials stay separate from primary and secondary rate limits", async () => {
+  const denied = await githubError(
+    Response.json({ message: "Forbidden" }, { status: 403 }),
+  );
+  assert.equal(denied.status, 403);
+  const reset = Math.ceil(Date.now() / 1000) + 300;
+  const primary = await githubError(
+    new Response(null, {
+      status: 403,
+      headers: {
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": String(reset),
+      },
+    }),
+  );
+  assert.equal(primary.status, 429);
+  assert.equal(primary.retryAt, reset * 1000);
+  const secondary = await githubError(
+    Response.json(
+      { message: "secondary rate limit" },
+      { status: 403, headers: { "retry-after": "60" } },
+    ),
+  );
+  assert.equal(secondary.status, 429);
+  assert.ok(secondary.retryAt > Date.now());
+});

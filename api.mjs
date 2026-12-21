@@ -72,8 +72,7 @@ app.post(
           await new Promise((resolve) => setTimeout(resolve, 500));
           const output = await jobs.read(jobId, req.account?.id);
           if (output.status === 200) return res.json(output.result);
-          if (output.status !== 202)
-            throw Object.assign(Error(), { status: output.status });
+          if (output.status !== 202) return failure(res, output);
         }
         return res.status(504).json({ error: "Analysis timed out." });
       }
@@ -91,9 +90,14 @@ function failure(res, e) {
     error:
       {
         401: "Check GITHUB_TOKEN.",
-        403: "GitHub denied access or reached its rate limit.",
-        404: "Public repository not found.",
-        429: "GitHub rate limit reached. Try again later.",
+        403: "GitHub denied access. Try another public repository or check the server token permissions.",
+        404: "Repository not found or private. RepoLens can only analyze public repositories.",
+        429:
+          e.retryAt > Date.now()
+            ? "GitHub rate limit reached. Retry after " +
+              new Date(e.retryAt).toUTCString() +
+              "."
+            : "GitHub rate limit reached. Try again later.",
       }[status] || "Could not reach GitHub. Try again.",
   });
 }
