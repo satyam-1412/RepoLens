@@ -1,5 +1,7 @@
 # RepoLens
 
+AI-Powered GitHub Repository Analyzer
+
 Use Node 24 and run `npm ci`, then `npm start`. Open http://127.0.0.1:3000. The previous profile reviewer is available at /portfolio. Restart after changes. Run `npm test` for offline tests.
 
 Copy .env.example to .env only if .env does not exist. GITHUB_TOKEN is optional. Use a token limited to public data. GEMINI_API_KEY enables AI reports and GEMINI_MODEL selects the model. With AI enabled, public metadata, up to 12,000 README characters, 150 root entries and 100 dependency records are sent to Gemini. Verify generated advice before running any commands.
